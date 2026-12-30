@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中美地域文化与刻板印象对照地图 | US–China Culture Map</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            paper: '#F8F7F4',
+            ink: '#1E293B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8F7F4;
+      color: #1E293B;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tile Grid Containers */
+    .us-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .cn-grid {
+      display: grid;
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    /* Individual Map Tiles */
+    .map-tile {
+      position: relative;
+      border-radius: 0.45rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease,
+                  opacity 0.2s ease,
+                  background-color 0.2s ease,
+                  border-color 0.2s ease;
+      aspect-ratio: 1 / 0.92;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .map-tile:hover {
+      transform: translateY(-2px) scale(1.06);
+      z-index: 20;
+      box-shadow: 0 8px 18px -4px rgba(15, 23, 42, 0.22);
+    }
+
+    .map-tile.is-dimmed {
+      opacity: 0.22;
+      filter: grayscale(0.5);
+    }
+
+    .map-tile.is-active {
+      transform: translateY(-3px) scale(1.1);
+      z-index: 30;
+      border: 2.5px solid #0F172A !important;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.14), 0 12px 24px -6px rgba(15, 23, 42, 0.28);
+    }
+
+    .map-tile.is-hover-sync {
+      transform: translateY(-2px) scale(1.08);
+      z-index: 25;
+      border: 2px solid #2563EB !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2), 0 10px 20px -5px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Subtle star indicator for Iconic states */
+    .iconic-star {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      font-size: 7px;
+      line-height: 1;
+      opacity: 0.95;
+      text-shadow: 0 1px 1px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Custom Scrollbar for Pill Bar on Mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Detail Card Animation */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-detail {
+      animation: fadeSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/80 text-amber-900 text-xs font-semibold mb-2.5 border border-amber-200">
+          <span>🗺️</span>
+          <span>全美 50 州完整版 · US–China Regional Culture &amp; Stereotype Map</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          中美地域文化与刻板印象对照地图
+        </h1>
+        <p class="mt-1.5 text-sm sm:text-base text-slate-600 max-w-3xl">
+          覆盖全部 <strong>50 个美国州</strong>。使用<strong>同色系深浅层级</strong>区分：<strong>深色</strong>为高热度/Iconic 玩梗代表州，<strong>浅色</strong>为同气质但存在感较低的次要或过渡州。
+        </p>
+      </div>
+
+      <!-- Color Mode Toggle -->
+      <div class="flex items-center bg-white rounded-xl p-1 shadow-sm border border-slate-200 self-start md:self-auto shrink-0">
+        <button id="modeCategory" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-slate-900 text-white shadow-sm">
+          按文化气质着色
+        </button>
+        <button id="modeRegion" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          按地理分区着色
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="filterBar">
+      <!-- Populated by JS -->
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 pb-10 space-y-5">
+
+    <!-- Connection Status Bar -->
+    <div id="connectionBanner" class="bg-white border border-slate-200/90 rounded-2xl px-4 sm:px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">当前联动</span>
+        <div class="inline-flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900">
+          <span id="connUS" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">Florida 佛罗里达</span>
+          <span class="text-blue-600 font-extrabold text-lg">↔</span>
+          <span id="connCN" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">广西 / 海南</span>
+        </div>
+        <span id="connTierBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-white">
+          ★ Iconic 代表州
+        </span>
+        <span id="connCategoryBadge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">
+          抽象/野性整活
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="prevMatchBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+          ← 上一个
+        </button>
+        <button id="nextMatchBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+          下一个 →
+        </button>
+      </div>
+    </div>
+
+    <!-- Dual Side-by-Side Maps -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
+
+      <!-- US Tile Grid Map Card -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🇺🇸</span> 美国 50 州地理网格图
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">按真实东西海岸 / 南北纬度分布排列，点击任意一州查看详情</p>
+          </div>
+          <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md hidden sm:inline">50 / 50 全覆盖</span>
+        </div>
+
+        <div class="relative bg-slate-50/70 rounded-xl p-2 sm:p-3 border border-slate-100 flex-1 flex items-center">
+          <div id="usMapGrid" class="us-grid w-full">
+            <!-- Tiles rendered via JS -->
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>💡 <strong>深色带 ★</strong> = 高热度 Iconic 代表州 · <strong>浅色</strong> = 同色系低存在感/过渡州</span>
+          <span id="usHoverHint" class="font-medium text-slate-700"></span>
+        </div>
+      </section>
+
+      <!-- China Tile Grid Map Card -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span>🇨🇳</span> 中国 34 省级行政区网格图
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">悬停或点击中国省份，可反向高亮对应的美国州</p>
+          </div>
+          <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md hidden sm:inline">34 Regions</span>
+        </div>
+
+        <div class="relative bg-slate-50/70 rounded-xl p-2 sm:p-3 border border-slate-100 flex-1 flex items-center">
+          <div id="cnMapGrid" class="cn-grid w-full">
+            <!-- Tiles rendered via JS -->
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>💡 同一省份可能对应多个美国州，重复点击可循环切换</span>
+          <span id="cnHoverHint" class="font-medium text-slate-700"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Legend -->
+    <div id="legendBar" class="bg-white/70 border border-slate-200/70 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-600">
+      <!-- Populated dynamically by JS -->
+    </div>
+
+    <!-- Rich Detail Panel -->
+    <section id="detailPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Content dynamically rendered via JS -->
+    </section>
+
+    <!-- Disclaimer Footer -->
+    <footer class="pt-3 pb-6 text-center text-xs text-slate-500 max-w-3xl mx-auto leading-relaxed">
+      <p>
+        <strong>说明 / Disclaimer：</strong>本应用基于大众互联网语境中的“地域刻板印象（Stereotypes）”与流行文化梗（Memes / Slang），旨在通过熟悉的地理与文化锚点，帮助学习者第一眼建立对美国各州地理位置与流行文化形象的直观联想。现实中每个地区都极其多元，切勿将刻板印象等同于当地每一个真实个体。
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 5 MAIN CULTURAL ARCHETYPES (SAME-HUE DARK/LIGHT HIERARCHY)
+    // =========================================================================
+    const CATEGORIES = [
+      {
+        id: 'all',
+        label: '全部 50 州',
+        en: 'All 50 States',
+        color: '#334155',
+        light: '#E2E8F0',
+        lightText: '#334155',
+        bg: '#F1F5F9',
+        text: '#0F172A'
+      },
+      {
+        id: 'chaotic',
+        label: '抽象/野性整活',
+        en: 'Chaotic / Wild Memes',
+        color: '#EA580C',       // Iconic dark/vibrant orange-red
+        light: '#FFEDD5',       // Secondary soft peach/coral tint
+        lightBorder: '#FDBA74',
+        lightText: '#9A3412',
+        bg: '#FFEDD5',
+        text: '#9A3412'
+      },
+      {
+        id: 'elite',
+        label: '精英/卷王/都市',
+        en: 'Elite / Fast-Paced / Urban',
+        color: '#2563EB',       // Iconic indigo/blue
+        light: '#DBEAFE',       // Secondary soft blue tint
+        lightBorder: '#93C5FD',
+        lightText: '#1E3A8A',
+        bg: '#DBEAFE',
+        text: '#1E40AF'
+      },
+      {
+        id: 'conservative',
+        label: '保守/传统/硬核',
+        en: 'Conservative / Traditional',
+        color: '#B45309',       // Iconic amber/brown
+        light: '#FEF3C7',       // Secondary soft amber tint
+        lightBorder: '#FCD34D',
+        lightText: '#78350F',
+        bg: '#FEF3C7',
+        text: '#92400E'
+      },
+      {
+        id: 'outdoors',
+        label: '辽阔/户外/自由',
+        en: 'Vast / Outdoors / Free',
+        color: '#059669',       // Iconic emerald/teal
+        light: '#D1FAE5',       // Secondary soft emerald tint
+        lightBorder: '#6EE7B7',
+        lightText: '#064E3B',
+        bg: '#D1FAE5',
+        text: '#065F46'
+      },
+      {
+        id: 'warm',
+        label: '淳朴/热情/烟火',
+        en: 'Warm / Down-to-earth / Cozy',
+        color: '#9333EA',       // Iconic purple/rose
+        light: '#F3E8FF',       // Secondary soft purple tint
+        lightBorder: '#D8B4FE',
+        lightText: '#581C87',
+        bg: '#F3E8FF',
+        text: '#6B21A8'
+      }
+    ];
+
+    const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+    // Geographic region palette with Iconic (dark) & Secondary (light) shades
+    const US_REGIONS = {
+      northeast: { label: '东北部 (Northeast)', color: '#2563EB', light: '#DBEAFE', lightBorder: '#93C5FD', lightText: '#1E3A8A' },
+      south:     { label: '南方 (South)',         color: '#D97706', light: '#FEF3C7', lightBorder: '#FCD34D', lightText: '#78350F' },
+      midwest:   { label: '中西部 (Midwest)',     color: '#0284C7', light: '#E0F2FE', lightBorder: '#7DD3FC', lightText: '#0C4A6E' },
+      mountain:  { label: '落基山与西部 (West)',  color: '#059669', light: '#D1FAE5', lightBorder: '#6EE7B7', lightText: '#064E3B' },
+      westcoast: { label: '太平洋海岸 (Pacific)', color: '#7C3AED', light: '#EDE9FE', lightBorder: '#C4B5FD', lightText: '#4C1D95' }
+    };
+
+    const CN_REGIONS = {
+      dongbei:  { label: '东北', color: '#0284C7', light: '#E0F2FE', lightText: '#0C4A6E' },
+      huabei:   { label: '华北', color: '#D97706', light: '#FEF3C7', lightText: '#78350F' },
+      huadong:  { label: '华东', color: '#2563EB', light: '#DBEAFE', lightText: '#1E3A8A' },
+      huanan:   { label: '华南', color: '#EA580C', light: '#FFEDD5', lightText: '#9A3412' },
+      huazhong: { label: '华中', color: '#F59E0B', light: '#FEF3C7', lightText: '#78350F' },
+      xinan:    { label: '西南', color: '#7C3AED', light: '#EDE9FE', lightText: '#4C1D95' },
+      xibei:    { label: '西北', color: '#059669', light: '#D1FAE5', lightText: '#064E3B' }
+    };
+
+    // =========================================================================
+    // 2. ALL 50 US STATES DATA (tier: 'iconic' | 'secondary')
+    // =========================================================================
+    const MATCHES = {
+      // --- CHAOTIC / WILD MEMES (抽象/野性整活) ---
+      FL: {
+        usCode: 'FL', usName: 'Florida 佛罗里达州', tier: 'iconic', category: 'chaotic',
+        cnCodes: ['GX', 'HI'], cnLabel: '广西 / 海南',
+        tags: ['全网最抽象', '湿热松弛', '鳄鱼新闻', '退休天堂'],
+        geoCause: '美国最东南端低纬度半岛，终年湿热多雨、飓风频发，遍布沼泽与鳄鱼，缺乏冬季寒冷的物理约束。',
+        meme: '"Florida Man"（佛州男）——由于《阳光法案》公开所有逮捕记录，每天都能挖出骑鳄鱼抢劫、飓风里赤膊挥国旗等离谱新闻。',
+        reason: '湿热气候孕育出极度松弛甚至魔幻的街头野性。既像海南一样有阳光沙滩与候鸟老人，又像广西一样在中文网上盛产抽象整活新闻。'
+      },
+      TX: {
+        usCode: 'TX', usName: 'Texas 德克萨斯州', tier: 'iconic', category: 'chaotic',
+        cnCodes: ['SD', 'NM'], cnLabel: '山东 + 内蒙古',
+        tags: ['地大物博', '民风彪悍', '极度骄傲', '烤肉与牛仔'],
+        geoCause: '美国本土面积最大，东接湿润平原西连荒漠草原，历史上曾是独立共和国，石油与畜牧业发达。',
+        meme: '"Everything is bigger in Texas"（什么都要大一号）；动不动喊着要“独立建国”的硬核牛仔。',
+        reason: '传统家庭观念、高大体格和强烈本土自豪感像山东；辽阔牧场、大块烤肉和“老子独立王国”的豪迈气场神似内蒙古。'
+      },
+      OH: {
+        usCode: 'OH', usName: 'Ohio 俄亥俄州', tier: 'iconic', category: 'chaotic',
+        cnCodes: ['HA'], cnLabel: '河南',
+        tags: ['中部背景板', '抽象玩梗', '莫名背锅', '玉米平原'],
+        geoCause: '身处中西部大平原交通十字路口，地形平坦单调，冬季阴冷夏季闷热，曾是老工业（铁锈带）与农业重镇。',
+        meme: '"Only in Ohio"（只有俄亥俄才会发生）——TikTok 用来吐槽一切诡异、土味、离谱画面的万用梗。',
+        reason: '同属人口不少、位于国家腹地、平时存在感平平却被全国网友选中当“玩梗背景板”的中部大省。'
+      },
+      NV: {
+        usCode: 'NV', usName: 'Nevada 内华达州', tier: 'iconic', category: 'chaotic',
+        cnCodes: ['MO'], cnLabel: '澳门（叠加戈壁）',
+        tags: ['纸醉金迷', '戈壁荒漠', '不夜赌城', '51区传说'],
+        geoCause: '全美最干旱的荒漠州，除拉斯维加斯与雷诺两座沙漠绿洲赌城外，几乎全是荒凉戈壁和神秘军事试验区。',
+        meme: '"What happens in Vegas, stays in Vegas"（在维加斯发生的事，就留在维加斯）。',
+        reason: '博彩娱乐之都属性完全对标澳门，只是澳门靠海，内华达被大西北般的戈壁与外星人传说包围。'
+      },
+      NJ: {
+        usCode: 'NJ', usName: 'New Jersey 新泽西州', tier: 'secondary', category: 'chaotic',
+        cnCodes: ['TJ'], cnLabel: '天津 / 廊坊',
+        tags: ['纽约后花园', '脾气暴躁', '口音带感', '吐槽担当'],
+        geoCause: '紧贴纽约市西侧、工业港口与通勤卫星城密集，承受了大量纽约的溢流人口和交通压力，生活节奏紧绷。',
+        meme: '美剧里常被纽约人嘲讽为“纽约后花园”和“全美脾气最冲的邻居”；连自己加油都不允许（只能由加油员加）。',
+        reason: '存在感完全被旁边的纽约大哥压制，性格直爽爱吐槽、自带市井幽默感，很像被北京光环笼罩但自有脾气的天津/廊坊。'
+      },
+      GA: {
+        usCode: 'GA', usName: 'Georgia 佐治亚州', tier: 'secondary', category: 'chaotic',
+        cnCodes: ['HN', 'GD'], cnLabel: '长沙 / 广东',
+        tags: ['南方首都', '嘻哈之都', '热情好客', '发展极快'],
+        geoCause: '位于东南部交通枢纽，亚特兰大拥有全球最繁忙机场，既有深南传统热情，又吸引了大量嘻哈与影视产业。',
+        meme: '亚特兰大被称为“南方纽约”，遍地跑车、夜店、说唱巨星和超大份炸鸡华夫饼。',
+        reason: '娱乐夜生活与潮流感像长沙，区域交通和商业枢纽地位像广东，属于南方存在感正在飞速上升的活力代表。'
+      },
+      AZ: {
+        usCode: 'AZ', usName: 'Arizona 亚利桑那州', tier: 'secondary', category: 'chaotic',
+        cnCodes: ['XJ'], cnLabel: '新疆（炎热荒漠）',
+        tags: ['酷热烤炉', '仙人掌', '大峡谷', '退休避寒'],
+        geoCause: '位于西南部沙漠高原，夏季动辄 45°C 以上，仙人掌遍地，阳光毒辣但冬季干爽舒适。',
+        meme: '"It\'s a dry heat"（只是干热啦！）；网上常见在凤凰城柏油马路上煎鸡蛋、方向盘烫手到戴手套开车的段子。',
+        reason: '大漠景观和极致日照类似新疆，只是没有草原雪山更多是红岩戈壁，带着一种被晒晕后的冷幽默。'
+      },
+
+      // --- ELITE / FAST-PACED / URBAN (精英/卷王/都市) ---
+      NY: {
+        usCode: 'NY', usName: 'New York 纽约州', tier: 'iconic', category: 'elite',
+        cnCodes: ['BJ', 'SH'], cnLabel: '北京 + 上海',
+        tags: ['节奏极快', '脾气冲', '见多识广', '世界中心'],
+        geoCause: '哈德逊河入海口天然良港造就曼哈顿全球金融枢纽，寸土寸金的高密度岛屿催生出急促零废话的处世哲学。',
+        meme: '"I\'m walkin\' here!"（爷走着路呢！）；"New York Minute" 形容快到飞起。',
+        reason: '说话直冲、自带天下中心的“京爷”范儿像北京；金融时尚、极致效率且边界感强又像上海。'
+      },
+      CA: {
+        usCode: 'CA', usName: 'California 加利福尼亚州', tier: 'iconic', category: 'elite',
+        cnCodes: ['SH', 'GD'], cnLabel: '上海 + 广东（深圳）',
+        tags: ['科技新贵', '政治正确', '表面松弛', '医美网红'],
+        geoCause: '太平洋沿岸地中海气候，全年阳光充沛、无严寒，吸引了全球财富、好莱坞影视工业和硅谷科技巨头扎堆。',
+        meme: '端着燕麦奶拿铁、穿瑜伽裤、满口 "vibe" 和环保素食，在外州人眼里略显“矫情”。',
+        reason: '南加（洛杉矶）像上海的精致与网红经济；北加（硅谷）则是深圳/北京海淀，全员程序员表面松弛内里极卷。'
+      },
+      MA: {
+        usCode: 'MA', usName: 'Massachusetts 马萨诸塞州', tier: 'iconic', category: 'elite',
+        cnCodes: ['JS'], cnLabel: '江苏（南京）',
+        tags: ['教育高地', '老钱底蕴', '名校扎堆', '书卷气'],
+        geoCause: '新英格兰历史核心，早年靠航运积累“老钱”，迅速建立哈佛、MIT 等顶级学府矩阵。',
+        meme: '"Masshole"（麻省混蛋）——吐槽波士顿本地老哥开车极猛、脾气火爆但文化底蕴极深。',
+        reason: '极高的教育水平、历史文脉厚重，以及骨子里“文化人的清高和微微排外”，和江苏（南京/苏南）如出一辙。'
+      },
+      WA: {
+        usCode: 'WA', usName: 'Washington 华盛顿州', tier: 'iconic', category: 'elite',
+        cnCodes: ['ZJ'], cnLabel: '浙江（杭州）',
+        tags: ['阴雨连绵', '社恐内敛', '科技大厂', '咖啡之都'],
+        geoCause: '太平洋西北角受海洋湿气影响，西雅图一年大半时间阴雨绵绵，催生宅家喝咖啡写代码的文青气质。',
+        meme: '"Seattle Freeze"（西雅图式冷漠）——礼貌但很难真正走进本地人朋友圈；打伞的一定是游客。',
+        reason: '亚马逊/微软科技巨头叠加阴雨文艺气质，极度神似杭州（互联网大厂扎堆、梅雨季连绵、精致内敛）。'
+      },
+      IL: {
+        usCode: 'IL', usName: 'Illinois 伊利诺伊州', tier: 'iconic', category: 'elite',
+        cnCodes: ['HB', 'SH'], cnLabel: '武汉 + 上海',
+        tags: ['风城硬汉', '湖畔摩天楼', '工业枢纽', '实用主义'],
+        geoCause: '五大湖畔水陆铁路枢纽造就芝加哥第三大城市地位，冬季密歇根湖刺骨狂风塑造了硬朗实用的性格。',
+        meme: '"The Windy City"（风城）；千万别在芝加哥热狗里加番茄酱，会被本地人当场教育。',
+        reason: '摩天大楼与金融底蕴像上海，但性格更直爽接地气、江湖气重，像九省通衢的武汉。'
+      },
+      CT: {
+        usCode: 'CT', usName: 'Connecticut 康涅狄格州', tier: 'secondary', category: 'elite',
+        cnCodes: ['ZJ'], cnLabel: '江苏/浙江富裕卫星城',
+        tags: ['老钱富人区', '耶鲁大学', '低调郊区', '存在感弱'],
+        geoCause: '夹在纽约和波士顿两大都市圈之间，海岸线宁静优雅，成为华尔街高管们通勤居住的后花园。',
+        meme: '几乎没有独立玩梗，一提起就是“纽约富人住的大草坪郊区”和耶鲁大学。',
+        reason: '气质精致富裕但过于低调平淡，就像江浙沪都市圈里安安静静过日子的富裕地级市。'
+      },
+      DE: {
+        usCode: 'DE', usName: 'Delaware 特拉华州', tier: 'secondary', category: 'elite',
+        cnCodes: ['HK'], cnLabel: '企业注册地（小香港/离岸）',
+        tags: ['避税天堂', '公司注册地', '面积极小', '路过专用'],
+        geoCause: '面积全美倒数第二，位于美东走廊边缘，靠着极其宽松友好的公司法成为全美商业中心背后的“后台”。',
+        meme: '超过一半的美国上市企业都在这里注册（一栋小楼里挂着几十万家公司地址）；开车 1 小时就穿过去了。',
+        reason: '平时没人去旅游也没什么性格梗，却在商业金融世界无处不在，功能上类似离岸公司注册地/小型免税港。'
+      },
+      MD: {
+        usCode: 'MD', usName: 'Maryland 马里兰州', tier: 'secondary', category: 'elite',
+        cnCodes: ['TJ'], cnLabel: '环首都都市圈',
+        tags: ['华盛顿郊区', '蓝蟹海鲜', '中产稳重', '州旗花哨'],
+        geoCause: '环绕华盛顿特区和切萨皮克湾，海产丰富且大量居民服务于联邦政府、科研和国防机构。',
+        meme: '居民极其痴迷自己的黄黑红白格纹州旗（印在衣服、袜子、杯子上）和加满 Old Bay 调料的蓝蟹。',
+        reason: '生活稳重中产、靠近首都核心区，缺乏极端戏剧性的刻板印象，像环京带里安分守己的海鲜小城。'
+      },
+      VA: {
+        usCode: 'VA', usName: 'Virginia 弗吉尼亚州', tier: 'secondary', category: 'elite',
+        cnCodes: ['BJ', 'JS'], cnLabel: '北京郊区 / 南京',
+        tags: ['体面稳重', '历史厚重', '体制内多', '政客摇篮'],
+        geoCause: '北接首都华盛顿，东临大西洋，南衔传统南方，历史上诞生了最多美国总统，政商精英与军事基地云集。',
+        meme: '北弗吉尼亚全是高薪公务员和国防承包商，气质理性克制，像标准的“体面乖学生”。',
+        reason: '既有历史底蕴又讲究体面秩序，不够疯也不够野，属于中规中矩、存在感偏温和的实力派。'
+      },
+      PA: {
+        usCode: 'PA', usName: 'Pennsylvania 宾夕法尼亚州', tier: 'secondary', category: 'elite',
+        cnCodes: ['LN'], cnLabel: '辽宁（老工业+历史）',
+        tags: ['摇摆州', '费城硬汉', '老工业区', '阿米什人'],
+        geoCause: '连接美东沿海都市圈（费城）与内陆老工业铁锈带（匹兹堡），地形多山且城乡差异极大。',
+        meme: '费城球迷脾气全美最暴躁，连圣诞老人都能嘘；同时中部又有完全不用电、坐马车的阿米什村落。',
+        reason: '既有建国古都历史又有老工业重镇气质，像辽宁一样性格直率倔强、存在感介于都市与传统之间。'
+      },
+      RI: {
+        usCode: 'RI', usName: 'Rhode Island 罗德岛州', tier: 'secondary', category: 'elite',
+        cnCodes: ['MO'], cnLabel: '袖珍海滨小城',
+        tags: ['全美最小', '开车秒过', '海滨小镇', '名校布朗'],
+        geoCause: '全美面积最小的州，靠海多港湾，被马萨诸塞和康涅狄格紧紧夹在中间。',
+        meme: '当地人觉得开车 20 分钟就算“出远门”了；外州人常常以为它真的是座岛（其实连着大陆）。',
+        reason: '小巧安静、海风吹拂，缺乏全国范围的大梗，主要是“面积迷你”这一个标签最为人所知。'
+      },
+      NC: {
+        usCode: 'NC', usName: 'North Carolina 北卡罗来纳州', tier: 'secondary', category: 'elite',
+        cnCodes: ['AH', 'JS'], cnLabel: '合肥 / 苏州（科研新城）',
+        tags: ['宜居科技', '三角科研区', '大学城', '不温不火'],
+        geoCause: '东临大西洋西靠阿巴拉契亚山脉，气候四季分明舒适，汇聚了杜克、北卡大学等科研高校矩阵。',
+        meme: '以“最适合养娃和买房的中产移居地”出名，除了对不同口味烤肉酱的争论外几乎没啥槽点。',
+        reason: '稳步崛起的科教新城与宜居省份，性格温和体面，类似国内安静搞科研和产业升级的合肥/苏州。'
+      },
+
+      // --- CONSERVATIVE / TRADITIONAL / HARDCORE (保守/传统/硬核) ---
+      AL: {
+        usCode: 'AL', usName: 'Alabama 阿拉巴马州', tier: 'iconic', category: 'conservative',
+        cnCodes: ['GZ', 'HE'], cnLabel: '传统内陆封闭山区印象',
+        tags: ['极度保守', '宗教浓厚', '深南代表', '近亲梗'],
+        geoCause: '深处东南部内陆，历史上传承大片棉花种植园与乡村宗族结构，现代化转型较慢，宗教氛围极浓。',
+        meme: '"Sweet Home Alabama"——英文互联网最经典的近亲结婚玩梗 BGM，常被用来调侃封闭守旧的深南印象。',
+        reason: '在东西海岸主流视角里，它是“极度保守、封闭、传统”的头号代言人，就像中文互联网过去被过度妖魔化的偏远山区模板。'
+      },
+      MS: {
+        usCode: 'MS', usName: 'Mississippi 密西西比州', tier: 'iconic', category: 'conservative',
+        cnCodes: ['GZ'], cnLabel: '传统农耕欠发达印象',
+        tags: ['经济垫底', '闷热潮湿', '极度传统', '蓝调故乡'],
+        geoCause: '密西西比河下游三角洲，夏季闷热潮湿，历史产业单一，教育与收入排名常年靠后。',
+        meme: '"Thank God for Mississippi"（感谢上帝还有密西西比）——周边州最爱的自嘲梗，总有人垫底。',
+        reason: '常被全国当成经济和教育排名的“基准线”。但也正因厚重的历史与苦难，孕育出了灵魂蓝调音乐与地道炸鸡。'
+      },
+      UT: {
+        usCode: 'UT', usName: 'Utah 犹他州', tier: 'iconic', category: 'conservative',
+        cnCodes: ['NX'], cnLabel: '宁夏（自律清奇印象）',
+        tags: ['摩门教', '不烟不酒', '极度自律', '画风清奇'],
+        geoCause: '被落基山脉与红岩沙漠环抱的相对封闭盆地，19世纪摩门教徒西迁在此建立高度自律互助的社区。',
+        meme: '不喝酒不抽烟不喝咖啡，但狂喝加糖汽水（Soda Shops）；一家生五六个娃，犯罪率极低，人好到像活在乌托邦。',
+        reason: '独特的信仰与生活习俗让它画风清奇、规矩森严却又无比友善，类似国内因特殊宗教文化而自律温和的地区。'
+      },
+      AR: {
+        usCode: 'AR', usName: 'Arkansas 阿肯色州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['JX'], cnLabel: '江西（低调农林）',
+        tags: ['沃尔玛老家', '山水森林', '存在感弱', '典型深南'],
+        geoCause: '位于密西西比河西侧多山丘陵地带，以森林、农业和小型城镇为主，远离主要大都市圈。',
+        meme: '除沃尔玛总部（Bentonville）和克林顿老家外，几乎是“隐形状态”，被阿拉巴马抢走了深南风头。',
+        reason: '山水不错、生活朴素但全国讨论度极低，类似夹在强省中间、存在感相对温和的江西。'
+      },
+      KY: {
+        usCode: 'KY', usName: 'Kentucky 肯塔基州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['SX'], cnLabel: '山西（内陆煤炭+古酒）',
+        tags: ['KFC炸鸡', '波本威士忌', '赛马文化', '阿巴拉契亚'],
+        geoCause: '阿巴拉契亚山脉西侧与丘陵地带，历史上是煤炭产区与赛马牧场，性格传统且带点乡土自豪感。',
+        meme: '全世界一提起只想到肯德基（KFC）、波本威士忌和肯塔基赛马会。',
+        reason: '既有老煤炭基地的厚重感，又有特色酒文化与山村传统，很像山西在大众心目中的朴实厚重形象。'
+      },
+      WV: {
+        usCode: 'WV', usName: 'West Virginia 西弗吉尼亚州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['SX'], cnLabel: '山西/湘西山区',
+        tags: ['群山煤矿', '乡村民谣', '经济转型', '朴素硬朗'],
+        geoCause: '全境几乎都在阿巴拉契亚深山里，地形崎岖闭塞，曾长期高度依赖煤炭开采业，人口外流明显。',
+        meme: '"Country Roads, Take Me Home"——那首传唱全球的乡村金曲让它成为“大山与故乡”的永恒符号。',
+        reason: '深山煤炭、淳朴乡愁与转型期的孤独感，非常贴合国内老矿区与湘西/晋北山村的叙事。'
+      },
+      IN: {
+        usCode: 'IN', usName: 'Indiana 印第安纳州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['HE'], cnLabel: '河北（平实过渡带）',
+        tags: ['玉米地', '赛车之都', '极端保守', '中规中矩'],
+        geoCause: '平坦广阔的中西部农业平原，夹在伊利诺伊（芝加哥）和俄亥俄之间，四季分明无险可守。',
+        meme: '俗称 "Crossroads of America"（美国十字路口）——意思是所有人都是开车路过这里而已。',
+        reason: '性格保守平实、存在感低调，完全被西侧芝加哥和东侧“玩梗王”俄亥俄夹在中间，像河北一样朴素实在。'
+      },
+      IA: {
+        usCode: 'IA', usName: 'Iowa 爱荷华州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['HE'], cnLabel: '河南/河北（纯农业带）',
+        tags: ['全美玉米王', '生猪比人多', '平实淳朴', '大选首站'],
+        geoCause: '典型黑土地平坦大平原，冬季寒冷夏季温热，是美国最核心的粮食与畜牧产区之一。',
+        meme: '全国网友经常把它和爱达荷（Idaho）、俄亥俄（Ohio）弄混；猪的数量是人口的七倍。',
+        reason: '老实巴交的农业大省，平时没大新闻，只有每四年总统大选初选时才会上一次全国头条。'
+      },
+      KS: {
+        usCode: 'KS', usName: 'Kansas 堪萨斯州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['HE', 'HA'], cnLabel: '华北平原（一望无际）',
+        tags: ['极其平坦', '龙卷风', '麦浪金黄', '绿野仙踪'],
+        geoCause: '处于美国大陆最中心大平原，地势平坦到“比煎饼还平”，冷暖气流直接交汇导致龙卷风频发。',
+        meme: '"We\'re not in Kansas anymore"（我们已经不在堪萨斯了）——源自《绿野仙踪》，形容离开平淡无聊的乡下。',
+        reason: '一望无际的平坦麦田与极度规矩平淡的乡村生活，是美国人心目中“最标准的中部农业背景板”。'
+      },
+      NE: {
+        usCode: 'NE', usName: 'Nebraska 内布拉斯加州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['NM'], cnLabel: '内蒙古东部草原农区',
+        tags: ['牛肉玉米', '巴菲特老家', '地广人稀', '低调务实'],
+        geoCause: '干燥开阔的大平原草场，夏季炎热冬季干冷，畜牧业和玉米种植占绝对主导。',
+        meme: '旅游局甚至自黑出过官方口号："Honestly, it\'s not for everyone"（说实话，这地方不太适合所有人）。',
+        reason: '淳朴、务实、极其低调，除了巴菲特（奥马哈）和上好牛排外，几乎没有太多夸张刻板印象。'
+      },
+      OK: {
+        usCode: 'OK', usName: 'Oklahoma 俄克拉荷马州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['GS'], cnLabel: '甘肃/陕北',
+        tags: ['牛仔石油', '龙卷风廊', '红土荒原', '直爽保守'],
+        geoCause: '位于德州正北方的干燥草原与红土丘陵，冷暖空气碰撞剧烈，石油资源丰富且原住民历史厚重。',
+        meme: '常常被当成“迷你版德克萨斯”，只是少了德州那种“世界老子第一”的嚣张气焰。',
+        reason: '风沙、能源、朴实厚重与硬朗的保守民风，有点像甘肃或陕北那种扎实粗犷的内陆气质。'
+      },
+      MO: {
+        usCode: 'MO', usName: 'Missouri 密苏里州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['HA'], cnLabel: '河南（南北过渡）',
+        tags: ['中部枢纽', '圣路易斯', '烤肉风味', '过渡地带'],
+        geoCause: '位于密西西比河与密苏里河交汇处，恰好处在中西部工业平原与深南乡村文化的交界线上。',
+        meme: '名号叫 "Show-Me State"（眼见为实之州），形容当地人务实、带点怀疑精神、不好糊弄。',
+        reason: '南北文化融合过渡带，交通地位重要但个性不极端，类似华夏腹地承东启西的中原省份。'
+      },
+      SC: {
+        usCode: 'SC', usName: 'South Carolina 南卡罗来纳州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['FJ'], cnLabel: '福建/潮汕（传统宗族）',
+        tags: ['古老庄园', '传统礼数', '海滨慢生活', '深南优雅版'],
+        geoCause: '大西洋沿岸亚热带湿润气候，拥有历史悠久的查尔斯顿港口与古老种植园遗迹。',
+        meme: '相比粗犷的阿拉巴马，南卡更强调“老南方绅士与优雅口音”，但骨子里依然非常传统保守。',
+        reason: '宗族传统、老城底蕴、讲究礼数加上沿海海鲜与温暖气候，有点类似福建/潮汕给人的“老派传统却精致”感。'
+      },
+      ND: {
+        usCode: 'ND', usName: 'North Dakota 北达科他州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['NM'], cnLabel: '呼伦贝尔/北方边疆',
+        tags: ['冰寒平原', '人烟稀少', '石油农业', '存在感极低'],
+        geoCause: '接壤加拿大，冬季漫长刺骨且平坦无遮挡，强风呼啸，以农业和页岩油开采为主。',
+        meme: '美国网友经常吐槽“南北达科他干嘛不合并成一个州算了，反正没人分得清”。',
+        reason: '偏远寒冷、朴素安静，几乎处于互联网玩梗盲区，如同最安静辽阔的北方草原边疆。'
+      },
+      SD: {
+        usCode: 'SD', usName: 'South Dakota 南达科他州', tier: 'secondary', category: 'conservative',
+        cnCodes: ['NM'], cnLabel: '内蒙古西部荒原',
+        tags: ['总统山', '荒原牛仔', '人口稀少', '低调自由'],
+        geoCause: '平坦草原向西过渡到黑山丘陵与恶地荒原，气候干燥寒冷，地广人稀。',
+        meme: '几乎所有人对它的唯一印象就是刻着四位总统头像的“总统山”（Mount Rushmore）。',
+        reason: '除了一个举世闻名的地标景点外，日常生活安静自由、粗犷豪爽，像草原边缘的荒原牧区。'
+      },
+
+      // --- VAST / OUTDOORS / FREE-SPIRITED (辽阔/户外/自由) ---
+      MT: {
+        usCode: 'MT', usName: 'Montana 蒙大拿州', tier: 'iconic', category: 'outdoors',
+        cnCodes: ['XZ', 'QH'], cnLabel: '西藏 / 青海',
+        tags: ['极致野性', '地广人稀', '雪山牧场', '孤僻自由'],
+        geoCause: '落基山脉北段高海拔高原，冬季漫长寒冷，面积全美第四但人口仅一百多万，牛羊远超人类。',
+        meme: '"Big Sky Country"（大天空之州），以及美剧《黄石》里骑马持枪、谁也别管我的硬核牧场主。',
+        reason: '真正的 wild（野性）与无拘无束。崇尚自然与绝对自由，神似青藏高原/青海那种壮美辽阔的游牧气质。'
+      },
+      WY: {
+        usCode: 'WY', usName: 'Wyoming 怀俄明州', tier: 'iconic', category: 'outdoors',
+        cnCodes: ['QH', 'XJ'], cnLabel: '青海 / 新疆',
+        tags: ['人口最少', '黄石公园', '硬核牛仔', '极简自由'],
+        geoCause: '高原荒漠与雪山交织，风大且冷，是全美人口最少的州（仅约58万），全州甚至只有两条自动扶梯。',
+        meme: '"Wyoming doesn\'t exist"（怀俄明根本不存在）——调侃人口太少、存在感太低的知名阴谋论梗。',
+        reason: '极致荒凉与绝美黄石公园共存，当地人性格独立硬朗，与中国大西北地广人稀的高原省份完全同频。'
+      },
+      CO: {
+        usCode: 'CO', usName: 'Colorado 科罗拉多州', tier: 'iconic', category: 'outdoors',
+        cnCodes: ['SC', 'YN'], cnLabel: '成都 + 丽江/香格里拉',
+        tags: ['户外天堂', '始祖鸟穿搭', '松弛佛系', '年轻人扎堆'],
+        geoCause: '坐拥落基山脉最高峰群，全年 300 天以上晴天，顶级滑雪与徒步胜地，吸引全美健康年轻人移居。',
+        meme: '科州校服：巴塔哥尼亚/始祖鸟冲锋衣 + 户外靴 + 牵金毛去精酿啤酒厂。同时还是大麻合法化先驱。',
+        reason: '兼具成都的松弛包容与年轻人向往感，加上丽江/香格里拉的雪山与逃离大城市的佛系户外气息。'
+      },
+      AK: {
+        usCode: 'AK', usName: 'Alaska 阿拉斯加州', tier: 'iconic', category: 'outdoors',
+        cnCodes: ['HL'], cnLabel: '漠河 / 极致北疆',
+        tags: ['极寒边疆', '熊比人多', '粗犷求生', '极光荒原'],
+        geoCause: '美国最北端飞地，紧邻北极圈，冰川森林广布，大部分地区只能靠小飞机或雪地摩托通行。',
+        meme: '州政府每年给居民发石油分红；户外遇到棕熊和驼鹿比遇到邻居家猫还常见。',
+        reason: '极致北疆荒原美学与硬核生存感，类似黑龙江最北端漠河叠加无人区的狂野气息。'
+      },
+      OR: {
+        usCode: 'OR', usName: 'Oregon 俄勒冈州', tier: 'iconic', category: 'outdoors',
+        cnCodes: ['YN'], cnLabel: '云南（大理文艺范）',
+        tags: ['极度文艺', '嬉皮士', '怪奇自由', '零消费税'],
+        geoCause: '太平洋沿岸温带雨林，阴雨温和、自然景致绝佳，加上零消费税和宽松氛围，聚集了大量怪才与艺术家。',
+        meme: '"Keep Portland Weird"（让波特兰保持怪奇！）——满街复古咖啡馆、独立书店与奇装异服街头艺人。',
+        reason: '就像大理聚集了无数追求自由、拒绝内卷、性格有点怪但极其真诚的文艺青年与数字游民。'
+      },
+      ID: {
+        usCode: 'ID', usName: 'Idaho 爱达荷州', tier: 'secondary', category: 'outdoors',
+        cnCodes: ['GS'], cnLabel: '甘肃（高原+土豆）',
+        tags: ['全美土豆王', '山野安静', '低调牛仔', '性价比高'],
+        geoCause: '地处落基山与哥伦比亚高原之间，火山灰土壤肥沃、昼夜温差大，非常适合种植高品质土豆。',
+        meme: '美国人提起爱达荷只有两个词：土豆（Potatoes）以及“这地方真的风景挺好但没啥大新闻”。',
+        reason: '同样是山地高原、特产土豆（甘肃定西土豆天下闻名）、民风朴实且全国互联网存在感偏低。'
+      },
+      VT: {
+        usCode: 'VT', usName: 'Vermont 佛蒙特州', tier: 'secondary', category: 'outdoors',
+        cnCodes: ['ZJ'], cnLabel: '莫干山 / 皖南竹海',
+        tags: ['枫糖浆', '红叶小镇', '岁月静好', '环保进步'],
+        geoCause: '新英格兰内陆绿山山脉环绕，秋季层林尽染、冬季滑雪胜地，人口稀少且全境禁止设立户外广告牌。',
+        meme: '给人一种“家家户户穿格子衬衫、烤苹果派、极其安全环保、连政治都透着文艺范”的岁月静好感。',
+        reason: '形象很鲜明但完全偏正面舒适，几乎没法黑出离谱大梗，就像杭州郊区或莫干山一样适合度假隐居。'
+      },
+      ME: {
+        usCode: 'ME', usName: 'Maine 缅因州', tier: 'secondary', category: 'outdoors',
+        cnCodes: ['SD'], cnLabel: '威海 / 胶东海边',
+        tags: ['大龙虾', '海岸灯塔', '寒冷静谧', '老龄宜居'],
+        geoCause: '美国本土最东北角，海岸线曲折冷峻、森林茂密，冬季大雪纷飞，夏季凉爽宜人。',
+        meme: '提起就是“红彤彤的波士顿/缅因龙虾、悬疑小说家斯蒂芬·金的恐怖小镇设定、以及大量退休老人”。',
+        reason: '安静凉爽的海滨慢生活与丰盛海产，神似威海/烟台那种让人心平气和、不太容易产生全网暴梗的宜居感。'
+      },
+      NH: {
+        usCode: 'NH', usName: 'New Hampshire 新罕布什尔州', tier: 'secondary', category: 'outdoors',
+        cnCodes: ['ZJ'], cnLabel: '江南山城（免税低调）',
+        tags: ['绝对自由', '零消费税', '山野红叶', '低调独立'],
+        geoCause: '夹在佛蒙特和缅因之间，坐拥白山国家森林，虽然在自由派云集的东北部却极其崇尚个人自由与低税收。',
+        meme: '车牌口号极其硬核：“Live Free or Die”（不自由毋宁死），但实际上当地人生活得相当岁月静好。',
+        reason: '口号喊得震天响，日子过得安安静静，是一个独立、低调、无消费税的东北部山林小州。'
+      },
+      NM: {
+        usCode: 'NM', usName: 'New Mexico 新墨西哥州', tier: 'secondary', category: 'outdoors',
+        cnCodes: ['GS'], cnLabel: '敦煌 / 西北戈壁艺术区',
+        tags: ['绝命毒师', '红岩荒漠', '辣椒美食', '神秘外星'],
+        geoCause: '高海拔荒漠高原，融合了浓厚的西班牙裔与印第安土著建筑文化，天空湛蓝、夕阳瑰丽。',
+        meme: '全网因为神剧《绝命毒师》（Breaking Bad）以及罗斯威尔（Roswell）UFO 坠毁事件才真正记住它。',
+        reason: '兼具荒漠艺术感（类似敦煌/青海）与独特的地域美食（红绿辣椒），神秘但节奏极其缓慢。'
+      },
+
+      // --- WARM / DOWN-TO-EARTH / COZY (淳朴/热情/烟火) ---
+      MN: {
+        usCode: 'MN', usName: 'Minnesota 明尼苏达州', tier: 'iconic', category: 'warm',
+        cnCodes: ['HL', 'JL'], cnLabel: '黑龙江 / 吉林',
+        tags: ['天寒地冻', '热情淳朴', '爱唠嗑', '老实实在'],
+        geoCause: '紧邻加拿大，冬季零下二三十度且拥有上万个湖泊，严酷气候迫使社区居民抱团取暖、互帮互助。',
+        meme: '"Minnesota Nice"（明尼苏达式友好）——雪天车陷沟里，陌生人会笑着帮你推出去再唠半小时嗑。',
+        reason: '美国版的东北人！冰天雪地里冻得通红但热心肠、带点可爱口音、大大咧咧又极其淳朴实在。'
+      },
+      WI: {
+        usCode: 'WI', usName: 'Wisconsin 威斯康星州', tier: 'iconic', category: 'warm',
+        cnCodes: ['LN', 'HL'], cnLabel: '东北三省（酒桌担当）',
+        tags: ['全美最能喝', '奶酪之乡', '憨厚实在', '豪爽直率'],
+        geoCause: '五大湖西岸，冬季漫长寒冷、乳制品牧场发达。冬天实在太冷太无聊，喝酒聚会与看球成了头号娱乐。',
+        meme: '全美酒吧密度比杂货店还高；外州人调侃威斯康星人血里流淌着啤酒和融化切达奶酪。',
+        reason: '“天冷就整两口”的豪爽性格、直率热情的社交方式，以及让人觉得憨厚搞笑的东北老铁气质，完美贴合。'
+      },
+      LA: {
+        usCode: 'LA', usName: 'Louisiana 路易斯安那州', tier: 'iconic', category: 'warm',
+        cnCodes: ['SC', 'YN'], cnLabel: '四川 + 云南',
+        tags: ['美食之都', '夜生活丰富', '神秘巫毒', '及时行乐'],
+        geoCause: '密西西比河入海口三角洲，湿热多沼泽，融合法裔、西班牙裔与非裔，形成独特的克里奥尔混血文明。',
+        meme: '新奥尔良满街爵士乐、狂欢节（Mardi Gras）与卡真小龙虾（Cajun），信奉“让美好时光滚起来”。',
+        reason: '吃得重口火辣且夜生活通宵达旦，像四川的巴适烟火；自带法式浪漫与巫毒教传说，又很像云南的迷幻异域。'
+      },
+      HI: {
+        usCode: 'HI', usName: 'Hawaii 夏威夷州', tier: 'iconic', category: 'warm',
+        cnCodes: ['HI'], cnLabel: '海南（三亚升级版）',
+        tags: ['海岛慢生活', 'Aloha精神', '阳光沙滩', '极致松弛'],
+        geoCause: '悬于太平洋中央的热带火山群岛，全年气温 25°C 左右，信风吹拂，彻底远离大陆的焦虑与快节奏。',
+        meme: '"Island Time"（海岛时间，迟到半小时很正常）；"Aloha Spirit"（友善、包容与松弛）。',
+        reason: '与中国人心目中的海南/三亚如出一辙：阳光海浪、花衬衫、彻底躺平度假的温柔松弛天堂。'
+      },
+      TN: {
+        usCode: 'TN', usName: 'Tennessee 田纳西州', tier: 'secondary', category: 'warm',
+        cnCodes: ['CQ', 'HN'], cnLabel: '重庆 / 长沙（音乐烟火）',
+        tags: ['乡村音乐', '威士忌', '热情豪爽', '单身派对圣地'],
+        geoCause: '位于南方与中西部之间，阿巴拉契亚山麓与河流相伴，纳什维尔和孟菲斯分别成为乡村音乐与摇滚/蓝调圣地。',
+        meme: '纳什维尔大街上全是一边弹吉他唱歌一边狂欢的单身派对（Bachelorette Party）和烟熏烤肉。',
+        reason: '音乐烟火气极浓、热情好客且夜生活发达，性格比深南更开放欢快，像重庆/长沙那样热闹有活力。'
+      },
+      MI: {
+        usCode: 'MI', usName: 'Michigan 密歇根州', tier: 'secondary', category: 'warm',
+        cnCodes: ['LN'], cnLabel: '辽宁（沈阳/大连）',
+        tags: ['汽车之都', '五大湖', '手套手势', '直率硬朗'],
+        geoCause: '被四大淡水湖环抱，形似一只冬天戴的连指手套，底特律曾是辉煌的汽车工业心脏，夏季湖景绝美。',
+        meme: '当地人指路不用地图，直接伸出自己的右手掌当成密歇根地图指给外地人看。',
+        reason: '曾经的老工业基地荣耀叠加五大湖滨海气质，居民性格实在、幽默且带着“老铁”式的坚韧。'
+      }
+    };
+
+    // =========================================================================
+    // 3. TILE GRID COORDINATES (GEOGRAPHICALLY ACCURATE)
+    // =========================================================================
+    const US_TILES = [
+      { code: 'AK', cn: '阿拉斯加', r: 1, c: 1, region: 'westcoast' },
+      { code: 'ME', cn: '缅因', r: 1, c: 12, region: 'northeast' },
+
+      { code: 'VT', cn: '佛蒙特', r: 2, c: 11, region: 'northeast' },
+      { code: 'NH', cn: '新罕布什尔', r: 2, c: 12, region: 'northeast' },
+
+      { code: 'WA', cn: '华盛顿', r: 3, c: 2, region: 'westcoast' },
+      { code: 'ID', cn: '爱达荷', r: 3, c: 3, region: 'mountain' },
+      { code: 'MT', cn: '蒙大拿', r: 3, c: 4, region: 'mountain' },
+      { code: 'ND', cn: '北达科他', r: 3, c: 5, region: 'midwest' },
+      { code: 'MN', cn: '明尼苏达', r: 3, c: 6, region: 'midwest' },
+      { code: 'IL', cn: '伊利诺伊', r: 3, c: 7, region: 'midwest' },
+      { code: 'MI', cn: '密歇根', r: 3, c: 8, region: 'midwest' },
+      { code: 'NY', cn: '纽约', r: 3, c: 10, region: 'northeast' },
+      { code: 'MA', cn: '马萨诸塞', r: 3, c: 11, region: 'northeast' },
+
+      { code: 'OR', cn: '俄勒冈', r: 4, c: 2, region: 'westcoast' },
+      { code: 'NV', cn: '内华达', r: 4, c: 3, region: 'mountain' },
+      { code: 'WY', cn: '怀俄明', r: 4, c: 4, region: 'mountain' },
+      { code: 'SD', cn: '南达科他', r: 4, c: 5, region: 'midwest' },
+      { code: 'IA', cn: '爱荷华', r: 4, c: 6, region: 'midwest' },
+      { code: 'WI', cn: '威斯康星', r: 4, c: 7, region: 'midwest' },
+      { code: 'IN', cn: '印第安纳', r: 4, c: 8, region: 'midwest' },
+      { code: 'OH', cn: '俄亥俄', r: 4, c: 9, region: 'midwest' },
+      { code: 'PA', cn: '宾夕法尼亚', r: 4, c: 10, region: 'northeast' },
+      { code: 'NJ', cn: '新泽西', r: 4, c: 11, region: 'northeast' },
+      { code: 'CT', cn: '康涅狄格', r: 4, c: 12, region: 'northeast' },
+
+      { code: 'CA', cn: '加州', r: 5, c: 2, region: 'westcoast' },
+      { code: 'UT', cn: '犹他', r: 5, c: 3, region: 'mountain' },
+      { code: 'CO', cn: '科罗拉多', r: 5, c: 4, region: 'mountain' },
+      { code: 'NE', cn: '内布拉斯加', r: 5, c: 5, region: 'midwest' },
+      { code: 'MO', cn: '密苏里', r: 5, c: 6, region: 'midwest' },
+      { code: 'KY', cn: '肯塔基', r: 5, c: 7, region: 'south' },
+      { code: 'WV', cn: '西弗吉尼亚', r: 5, c: 8, region: 'south' },
+      { code: 'VA', cn: '弗吉尼亚', r: 5, c: 9, region: 'south' },
+      { code: 'MD', cn: '马里兰', r: 5, c: 10, region: 'northeast' },
+      { code: 'DE', cn: '特拉华', r: 5, c: 11, region: 'northeast' },
+      { code: 'RI', cn: '罗德岛', r: 5, c: 12, region: 'northeast' },
+
+      { code: 'AZ', cn: '亚利桑那', r: 6, c: 3, region: 'mountain' },
+      { code: 'NM', cn: '新墨西哥', r: 6, c: 4, region: 'mountain' },
+      { code: 'KS', cn: '堪萨斯', r: 6, c: 5, region: 'midwest' },
+      { code: 'AR', cn: '阿肯色', r: 6, c: 6, region: 'south' },
+      { code: 'TN', cn: '田纳西', r: 6, c: 7, region: 'south' },
+      { code: 'NC', cn: '北卡', r: 6, c: 8, region: 'south' },
+      { code: 'SC', cn: '南卡', r: 6, c: 9, region: 'south' },
+
+      { code: 'OK', cn: '俄克拉荷马', r: 7, c: 5, region: 'south' },
+      { code: 'LA', cn: '路易斯安那', r: 7, c: 6, region: 'south' },
+      { code: 'MS', cn: '密西西比', r: 7, c: 7, region: 'south' },
+      { code: 'AL', cn: '阿拉巴马', r: 7, c: 8, region: 'south' },
+      { code: 'GA', cn: '佐治亚', r: 7, c: 9, region: 'south' },
+
+      { code: 'HI', cn: '夏威夷', r: 8, c: 1, region: 'westcoast' },
+      { code: 'TX', cn: '德克萨斯', r: 8, c: 5, region: 'south' },
+      { code: 'FL', cn: '佛罗里达', r: 8, c: 10, region: 'south' }
+    ];
+
+    const CN_TILES = [
+      { code: 'HL', label: '黑龙江', r: 1, c: 10, region: 'dongbei' },
+
+      { code: 'XJ', label: '新疆', r: 2, c: 2, region: 'xibei' },
+      { code: 'NM', label: '内蒙古', r: 2, c: 6, region: 'huabei' },
+      { code: 'JL', label: '吉林', r: 2, c: 10, region: 'dongbei' },
+
+      { code: 'GS', label: '甘肃', r: 3, c: 4, region: 'xibei' },
+      { code: 'NX', label: '宁夏', r: 3, c: 5, region: 'xibei' },
+      { code: 'SX', label: '山西', r: 3, c: 6, region: 'huabei' },
+      { code: 'BJ', label: '北京', r: 3, c: 7, region: 'huabei' },
+      { code: 'TJ', label: '天津', r: 3, c: 8, region: 'huabei' },
+      { code: 'LN', label: '辽宁', r: 3, c: 9, region: 'dongbei' },
+
+      { code: 'QH', label: '青海', r: 4, c: 3, region: 'xibei' },
+      { code: 'SN', label: '陕西', r: 4, c: 5, region: 'xibei' },
+      { code: 'HE', label: '河北', r: 4, c: 7, region: 'huabei' },
+      { code: 'SD', label: '山东', r: 4, c: 8, region: 'huadong' },
+
+      { code: 'XZ', label: '西藏', r: 5, c: 2, region: 'xinan' },
+      { code: 'SC', label: '四川', r: 5, c: 4, region: 'xinan' },
+      { code: 'HA', label: '河南', r: 5, c: 6, region: 'huazhong' },
+      { code: 'AH', label: '安徽', r: 5, c: 7, region: 'huadong' },
+      { code: 'JS', label: '江苏', r: 5, c: 8, region: 'huadong' },
+      { code: 'SH', label: '上海', r: 5, c: 9, region: 'huadong' },
+
+      { code: 'CQ', label: '重庆', r: 6, c: 5, region: 'xinan' },
+      { code: 'HB', label: '湖北', r: 6, c: 6, region: 'huazhong' },
+      { code: 'JX', label: '江西', r: 6, c: 7, region: 'huadong' },
+      { code: 'ZJ', label: '浙江', r: 6, c: 8, region: 'huadong' },
+
+      { code: 'YN', label: '云南', r: 7, c: 4, region: 'xinan' },
+      { code: 'GZ', label: '贵州', r: 7, c: 5, region: 'xinan' },
+      { code: 'HN', label: '湖南', r: 7, c: 6, region: 'huazhong' },
+      { code: 'FJ', label: '福建', r: 7, c: 8, region: 'huadong' },
+      { code: 'TW', label: '台湾', r: 7, c: 9, region: 'huadong' },
+
+      { code: 'HI', label: '海南', r: 8, c: 4, region: 'huanan' },
+      { code: 'GX', label: '广西', r: 8, c: 5, region: 'huanan' },
+      { code: 'GD', label: '广东', r: 8, c: 6, region: 'huanan' },
+      { code: 'HK', label: '香港', r: 8, c: 7, region: 'huanan' },
+      { code: 'MO', label: '澳门', r: 8, c: 8, region: 'huanan' }
+    ];
+
+    // Precompute reverse mapping: CN code -> list of US codes (iconic first)
+    const CN_TO_US = {};
+    Object.values(MATCHES).forEach(m => {
+      m.cnCodes.forEach(cn => {
+        if (!CN_TO_US[cn]) CN_TO_US[cn] = [];
+        CN_TO_US[cn].push(m.usCode);
+      });
+    });
+    Object.keys(CN_TO_US).forEach(cn => {
+      CN_TO_US[cn].sort((a, b) => (MATCHES[a].tier === 'iconic' ? -1 : 1));
+    });
+
+    const MATCH_KEYS = US_TILES.map(t => t.code);
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      selectedUS: 'FL',
+      hoveredUS: null,
+      hoveredCN: null,
+      activeFilter: 'all',
+      colorMode: 'category' // 'category' | 'region'
+    };
+
+    // =========================================================================
+    // 5. COLOR HELPERS (SAME-HUE SATURATION HIERARCHY)
+    // =========================================================================
+    function getUSTileColors(tile) {
+      const match = MATCHES[tile.code];
+      const isIconic = match.tier === 'iconic';
+
+      if (state.colorMode === 'region') {
+        const reg = US_REGIONS[tile.region];
+        return isIconic
+          ? { bg: reg.color, text: '#FFFFFF', border: 'rgba(255,255,255,0.8)' }
+          : { bg: reg.light, text: reg.lightText, border: reg.lightBorder };
+      }
+
+      const cat = CATEGORY_MAP[match.category];
+      return isIconic
+        ? { bg: cat.color, text: '#FFFFFF', border: 'rgba(255,255,255,0.85)' }
+        : { bg: cat.light, text: cat.lightText, border: cat.lightBorder };
+    }
+
+    function getCNTileColors(tile) {
+      const linkedUSList = CN_TO_US[tile.code] || [];
+      const hasIconic = linkedUSList.some(code => MATCHES[code].tier === 'iconic');
+
+      if (state.colorMode === 'region') {
+        const reg = CN_REGIONS[tile.region];
+        return hasIconic
+          ? { bg: reg.color, text: '#FFFFFF', border: 'rgba(255,255,255,0.8)' }
+          : { bg: reg.light, text: reg.lightText, border: 'rgba(15,23,42,0.1)' };
+      }
+
+      if (linkedUSList.length > 0) {
+        const primaryUS = MATCHES[linkedUSList[0]];
+        const cat = CATEGORY_MAP[primaryUS.category];
+        return hasIconic
+          ? { bg: cat.color, text: '#FFFFFF', border: 'rgba(255,255,255,0.85)' }
+          : { bg: cat.light, text: cat.lightText, border: cat.lightBorder };
+      }
+      return { bg: '#E2E8F0', text: '#64748B', border: '#CBD5E1' };
+    }
+
+    // =========================================================================
+    // 6. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderFilterBar() {
+      const bar = document.getElementById('filterBar');
+      bar.innerHTML = CATEGORIES.map(cat => {
+        const isActive = state.activeFilter === cat.id;
+        return `
+          <button
+            data-filter="${cat.id}"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all border ${
+              isActive
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+            }"
+          >
+            ${cat.id !== 'all' ? `<span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style="background:${cat.color}"></span>` : ''}
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeFilter = btn.dataset.filter;
+          if (state.activeFilter !== 'all') {
+            const cur = MATCHES[state.selectedUS];
+            if (!cur || cur.category !== state.activeFilter) {
+              // Jump to an iconic state of this category if possible
+              const firstIconic = MATCH_KEYS.find(k => MATCHES[k].category === state.activeFilter && MATCHES[k].tier === 'iconic');
+              const firstAny = MATCH_KEYS.find(k => MATCHES[k].category === state.activeFilter);
+              if (firstIconic || firstAny) state.selectedUS = firstIconic || firstAny;
+            }
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderLegend() {
+      const legend = document.getElementById('legendBar');
+      const hierarchyNote = `
+        <div class="inline-flex items-center gap-2 pr-4 mr-1 border-r border-slate-200 font-medium text-slate-700">
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3.5 h-3.5 rounded-sm bg-slate-800 inline-flex items-center justify-center text-[8px] text-white">★</span>
+            <span>深色 = 高热度 Iconic 代表州</span>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-3.5 h-3.5 rounded-sm bg-slate-200 border border-slate-300 inline-block"></span>
+            <span>浅色 = 同色系低存在感/过渡州</span>
+          </span>
+        </div>
+      `;
+
+      if (state.colorMode === 'category') {
+        legend.innerHTML = hierarchyNote + CATEGORIES.filter(c => c.id !== 'all').map(c => `
+          <div class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background:${c.color}"></span>
+            <span class="w-3 h-3 rounded-sm inline-block border" style="background:${c.light}; border-color:${c.lightBorder}"></span>
+            <span>${c.label}</span>
+          </div>
+        `).join('');
+      } else {
+        legend.innerHTML = hierarchyNote + Object.values(US_REGIONS).map(r => `
+          <div class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm inline-block" style="background:${r.color}"></span>
+            <span class="w-3 h-3 rounded-sm inline-block border" style="background:${r.light}; border-color:${r.lightBorder}"></span>
+            <span>${r.label.split(' ')[0]}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderUSMap() {
+      const grid = document.getElementById('usMapGrid');
+      const hoverCNLinked = state.hoveredCN ? (CN_TO_US[state.hoveredCN] || []) : [];
+
+      grid.innerHTML = US_TILES.map(tile => {
+        const match = MATCHES[tile.code];
+        const isIconic = match.tier === 'iconic';
+        const colors = getUSTileColors(tile);
+
+        const isSelected = state.selectedUS === tile.code;
+        const isHoverSync = hoverCNLinked.includes(tile.code);
+
+        let isDimmed = false;
+        if (state.activeFilter !== 'all') {
+          isDimmed = match.category !== state.activeFilter;
+        }
+
+        const classes = ['map-tile'];
+        if (isSelected) classes.push('is-active');
+        else if (isHoverSync) classes.push('is-hover-sync');
+        else if (isDimmed) classes.push('is-dimmed');
+
+        return `
+          <div
+            class="${classes.join(' ')}"
+            data-us="${tile.code}"
+            title="${tile.cn} (${tile.code}) - ${isIconic ? '★ Iconic 代表州' : '同气质次要/过渡州'}"
+            style="grid-row:${tile.r}; grid-column:${tile.c}; background:${colors.bg}; color:${colors.text}; border-color:${colors.border};"
+          >
+            ${isIconic ? '<span class="iconic-star">★</span>' : ''}
+            <span class="text-[10px] sm:text-xs font-extrabold leading-none tracking-tight">${tile.code}</span>
+            <span class="hidden sm:block text-[9px] leading-tight opacity-90 truncate max-w-full px-0.5 mt-0.5">${tile.cn}</span>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.map-tile').forEach(el => {
+        const code = el.dataset.us;
+        el.addEventListener('mouseenter', () => {
+          state.hoveredUS = code;
+          const m = MATCHES[code];
+          document.getElementById('usHoverHint').textContent = `${m.usName} ${m.tier === 'iconic' ? '★' : ''} ↔ ${m.cnLabel}`;
+          renderCNMap();
+        });
+        el.addEventListener('mouseleave', () => {
+          state.hoveredUS = null;
+          document.getElementById('usHoverHint').textContent = '';
+          renderCNMap();
+        });
+        el.addEventListener('click', () => {
+          state.selectedUS = code;
+          renderAll();
+        });
+      });
+    }
+
+    function renderCNMap() {
+      const grid = document.getElementById('cnMapGrid');
+      const activeMatch = MATCHES[state.selectedUS];
+      const hoveredUSMatch = state.hoveredUS ? MATCHES[state.hoveredUS] : null;
+
+      grid.innerHTML = CN_TILES.map(tile => {
+        const linkedUS = CN_TO_US[tile.code] || [];
+        const hasIconic = linkedUS.some(u => MATCHES[u].tier === 'iconic');
+        const colors = getCNTileColors(tile);
+
+        const isSelected = activeMatch && activeMatch.cnCodes.includes(tile.code);
+        const isHoverSync = hoveredUSMatch && hoveredUSMatch.cnCodes.includes(tile.code);
+
+        let isDimmed = false;
+        if (state.activeFilter !== 'all') {
+          isDimmed = !linkedUS.some(us => MATCHES[us].category === state.activeFilter);
+        }
+
+        const classes = ['map-tile'];
+        if (isSelected) classes.push('is-active');
+        else if (isHoverSync) classes.push('is-hover-sync');
+        else if (isDimmed) classes.push('is-dimmed');
+
+        return `
+          <div
+            class="${classes.join(' ')}"
+            data-cn="${tile.code}"
+            title="${tile.label}${linkedUS.length ? ' - 对应: ' + linkedUS.join(', ') : ''}"
+            style="grid-row:${tile.r}; grid-column:${tile.c}; background:${colors.bg}; color:${colors.text}; border-color:${colors.border};"
+          >
+            ${hasIconic ? '<span class="iconic-star">★</span>' : ''}
+            <span class="text-[9px] sm:text-[11px] font-bold leading-none text-center px-0.5">${tile.label.length > 2 ? tile.label.slice(0,2) : tile.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.map-tile').forEach(el => {
+        const code = el.dataset.cn;
+        el.addEventListener('mouseenter', () => {
+          state.hoveredCN = code;
+          const tile = CN_TILES.find(t => t.code === code);
+          const linkedUS = CN_TO_US[code] || [];
+          document.getElementById('cnHoverHint').textContent = linkedUS.length
+            ? `${tile.label} ↔ ${linkedUS.slice(0, 4).map(u => MATCHES[u].usName.split(' ')[0]).join(' / ')}${linkedUS.length > 4 ? '…' : ''}`
+            : `${tile.label} · 暂无直接对应`;
+          renderUSMap();
+        });
+        el.addEventListener('mouseleave', () => {
+          state.hoveredCN = null;
+          document.getElementById('cnHoverHint').textContent = '';
+          renderUSMap();
+        });
+        el.addEventListener('click', () => {
+          const linkedUS = CN_TO_US[code] || [];
+          if (linkedUS.length > 0) {
+            const idx = linkedUS.indexOf(state.selectedUS);
+            state.selectedUS = linkedUS[(idx + 1) % linkedUS.length];
+            renderAll();
+          }
+        });
+      });
+    }
+
+    function renderConnectionBanner() {
+      const m = MATCHES[state.selectedUS];
+      const cat = CATEGORY_MAP[m.category];
+      const isIconic = m.tier === 'iconic';
+
+      document.getElementById('connUS').textContent = m.usName;
+      document.getElementById('connCN').textContent = m.cnLabel;
+
+      const tierBadge = document.getElementById('connTierBadge');
+      if (isIconic) {
+        tierBadge.textContent = '★ Iconic 代表州';
+        tierBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-white';
+      } else {
+        tierBadge.textContent = '低存在感 / 同气质州';
+        tierBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+      }
+
+      const badge = document.getElementById('connCategoryBadge');
+      badge.textContent = cat.label;
+      badge.style.backgroundColor = cat.bg;
+      badge.style.color = cat.text;
+    }
+
+    function renderDetailPanel() {
+      const m = MATCHES[state.selectedUS];
+      const cat = CATEGORY_MAP[m.category];
+      const tile = US_TILES.find(t => t.code === m.usCode);
+      const regionInfo = US_REGIONS[tile.region];
+      const isIconic = m.tier === 'iconic';
+      const panel = document.getElementById('detailPanel');
+
+      panel.innerHTML = `
+        <div class="animate-detail">
+          <!-- Top Accent Bar (dark for Iconic, soft tint for Secondary) -->
+          <div class="h-2.5 w-full" style="background:${isIconic ? cat.color : cat.lightBorder}"></div>
+
+          <div class="p-5 sm:p-7">
+            <!-- Header Row -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style="background:${cat.bg}; color:${cat.text}">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background:${cat.color}"></span>
+                    ${cat.label}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    isIconic
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  }">
+                    ${isIconic ? '★ Iconic 高热度代表州' : '○ 低存在感 / 同气质次要州'}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-50 text-slate-500 border border-slate-200">
+                    ${regionInfo.label}
+                  </span>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex flex-wrap items-center gap-2.5">
+                  <span>${m.usName}</span>
+                  <span class="text-slate-300 font-light">↔</span>
+                  <span>${m.cnLabel}</span>
+                </h3>
+              </div>
+
+              <!-- Personality Tags -->
+              <div class="flex flex-wrap gap-2">
+                ${m.tags.map(tag => `
+                  <span class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200/70">
+                    # ${tag}
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 3-Column Insight Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
+              <!-- Geography & Climate -->
+              <div class="bg-slate-50/80 rounded-xl p-4 sm:p-5 border border-slate-100">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-900 mb-2">
+                  <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-base">🌍</span>
+                  <span>地理 → 气候 → 性格</span>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  ${m.geoCause}
+                </p>
+              </div>
+
+              <!-- Meme & Slang -->
+              <div class="bg-slate-50/80 rounded-xl p-4 sm:p-5 border border-slate-100">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-900 mb-2">
+                  <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-base">💬</span>
+                  <span>流行文化与 Slang / Meme</span>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  ${m.meme}
+                </p>
+              </div>
+
+              <!-- Comparison Reason -->
+              <div class="bg-slate-50/80 rounded-xl p-4 sm:p-5 border border-slate-100">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-900 mb-2">
+                  <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-base">✨</span>
+                  <span>为什么这样类比？</span>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  ${m.reason}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderFilterBar();
+      renderLegend();
+      renderConnectionBanner();
+      renderUSMap();
+      renderCNMap();
+      renderDetailPanel();
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('modeCategory').addEventListener('click', () => {
+      state.colorMode = 'category';
+      document.getElementById('modeCategory').className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-slate-900 text-white shadow-sm';
+      document.getElementById('modeRegion').className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      renderAll();
+    });
+
+    document.getElementById('modeRegion').addEventListener('click', () => {
+      state.colorMode = 'region';
+      document.getElementById('modeRegion').className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-slate-900 text-white shadow-sm';
+      document.getElementById('modeCategory').className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      renderAll();
+    });
+
+    document.getElementById('prevMatchBtn').addEventListener('click', () => {
+      const idx = MATCH_KEYS.indexOf(state.selectedUS);
+      state.selectedUS = MATCH_KEYS[(idx - 1 + MATCH_KEYS.length) % MATCH_KEYS.length];
+      renderAll();
+    });
+
+    document.getElementById('nextMatchBtn').addEventListener('click', () => {
+      const idx = MATCH_KEYS.indexOf(state.selectedUS);
+      state.selectedUS = MATCH_KEYS[(idx + 1) % MATCH_KEYS.length];
+      renderAll();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
